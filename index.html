@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>AI选股助手 · A股V1.1</title>
+<style>
+:root{--bg:#f3f5f8;--ink:#172033;--muted:#657184;--blue:#276ef1;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink)}
+header{background:#101827;color:#fff;padding:22px 18px 20px}header h1{font-size:22px;margin:0 0 6px}header p{margin:0;color:#c3ccda;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}
+.panel{background:var(--card);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px #1522380a}
+button{border:0;background:var(--blue);color:white;font-size:16px;font-weight:600;border-radius:12px;padding:13px 16px;width:100%}button:disabled{opacity:.55}
+.status{font-size:13px;color:var(--muted);margin-top:10px}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:9px}.rule{background:#f5f7fb;border-radius:10px;padding:10px;font-size:13px}.rule b{display:block;font-size:14px;margin-bottom:3px}
+.stock{border-top:1px solid #edf0f4;padding:14px 0}.stock:first-child{border-top:0}.stock h3{margin:0 0 8px;font-size:16px}.badge{float:right;color:#087443;background:#e6f7ef;border-radius:8px;padding:3px 8px;font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;color:var(--muted)}.metrics strong{display:block;color:var(--ink);font-size:14px;margin-top:3px}
+.small{font-size:12px;line-height:1.55;color:var(--muted)}.empty{text-align:center;color:var(--muted);padding:22px 0}
+</style>
+</head>
+<body>
+<header><h1>📈 AI选股助手</h1><p>A股主板 · 策略 V1.1 · 手机网页端</p></header>
+<main>
+<section class="panel">
+<h2 style="font-size:17px;margin:0 0 12px">策略条件</h2>
+<div class="rules">
+<div class="rule"><b>主板范围</b>沪深主板，排除创业板/科创板</div>
+<div class="rule"><b>市值 & 股价</b>总市值 &lt; 80亿元 · 股价 ≤ 10元</div>
+<div class="rule"><b>换手率</b>当前 3%–8%，近7日均值高于30日</div>
+<div class="rule"><b>量能</b>行情量比 ≥ 1.5</div>
+<div class="rule"><b>技术面</b>月/周MACD拐点，日线站上MA5</div>
+<div class="rule"><b>位置与涨停</b>20日低位区间，近20日出现涨停</div>
+</div>
+<p class="small">PE允许负值。ST/退市名称标识过滤。解禁、定增与一年内风险核验目前尚未接入公告级数据，不能视为已完成排除。</p>
+<button id="scan" onclick="startScan()">开始盘后扫描</button>
+<div class="status" id="status">尚未运行扫描</div>
+</section>
+<section class="panel">
+<h2 style="font-size:17px;margin:0 0 8px">筛选结果 <span id="count" style="font-size:13px;color:#657184"></span></h2>
+<div id="results"><div class="empty">点击“开始盘后扫描”获取候选股</div></div>
+</section>
+<section class="panel small">
+<b>使用说明与风险提示</b><br>
+此工具是研究筛选器，不是买卖信号。免费数据接口可能延迟、限流或发生字段变更；MACD“拐点”和低位算法是程序化近似。未经过历史回测，且无法保证排除未来ST、退市、解禁或定增风险。请以交易所公告和券商行情为准。
+</section>
+</main>
+<script>
+async function startScan(){const b=document.getElementById('scan');b.disabled=true;b.textContent='扫描任务启动中…';await fetch('/api/scan',{method:'POST'});poll();}
+async function poll(){let s=await fetch('/api/status').then(r=>r.json());document.getElementById('status').textContent=s.message+(s.updated?' · 更新时间 '+s.updated:'');document.getElementById('count').textContent='('+s.results.length+'只)';
+if(s.error)document.getElementById('status').textContent+=' · '+s.error;
+render(s.results);let b=document.getElementById('scan');b.disabled=s.running;b.textContent=s.running?'扫描中…':'开始盘后扫描';if(s.running)setTimeout(poll,2500);}
+function render(rows){let el=document.getElementById('results');if(!rows.length){el.innerHTML='<div class="empty">暂时没有候选股。扫描完成后仍为空，可能是条件较严或免费数据源受限。</div>';return;}
+el.innerHTML=rows.map(x=>`<div class="stock"><h3>${x.name} <span style="color:#657184;font-weight:400">${x.code}</span><span class="badge">${x.score}分</span></h3><div class="metrics"><div>现价<strong>¥${x.price}</strong></div><div>总市值<strong>${x.cap_yi.toFixed(1)}亿元</strong></div><div>换手率<strong>${x.turnover}%</strong></div><div>量比<strong>${x.volume_ratio}</strong></div><div>20日位置<strong>${x.position20}%</strong></div><div>MA5<strong>¥${x.ma5}</strong></div></div></div>`).join('');}
+poll();
+</script>
+</body></html>
