@@ -159,10 +159,14 @@ def _daily_history(code, start, end):
 
 
 def get_hist(code, period, count_days=150):
+    # Weekly/monthly MACD needs at least 35 completed bars. Fetch four years
+    # of daily data so monthly resampling has enough history; use a range-aware
+    # cache key so a short first request cannot poison later weekly/monthly data.
     end_dt = datetime.now()
-    start_dt = end_dt - timedelta(days=count_days * 2)
+    history_days = max(count_days * 2, 4 * 366)
+    start_dt = end_dt - timedelta(days=history_days)
     start, end = start_dt.strftime('%Y%m%d'), end_dt.strftime('%Y%m%d')
-    daily = _cached(f'hist:{code}', lambda: _daily_history(code, start, end), ttl=6 * 60 * 60)
+    daily = _cached(f'hist:{code}:{start}:{end}', lambda: _daily_history(code, start, end), ttl=6 * 60 * 60)
     if period == 'daily':
         return daily
     date_col = pd.to_datetime(daily['date'], errors='coerce')
@@ -225,7 +229,8 @@ def scan_market():
             d = get_hist(item['code'], 'daily', 45)
             w = get_hist(item['code'], 'weekly', 100)
             m = get_hist(item['code'], 'monthly', 180)
-            if len(d) < 20 or len(w) < 35 or len(m) < 35:
+            # Require enough bars for stable MACD calculations on each timeframe.
+            if len(d) < 30 or len(w) < 35 or len(m) < 35:
                 continue
             close_d = d['close']
             ma5 = close_d.rolling(5).mean().iloc[-1]
