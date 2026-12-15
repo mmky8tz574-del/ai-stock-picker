@@ -1,0 +1,14 @@
+GitHub上传文件说明（一步一步）：
+
+1. 不要删除仓库，不要删除 templates 文件夹。
+2. 在 main 分支根目录分别替换：
+   app.py
+   scanner.py
+   storage.py
+   requirements.txt
+   render.yaml
+3. 保留原来的 templates/index.html，不要用旧V2模板覆盖。
+4. README_V1.4.txt 和 DEPLOY_STEPS.txt 是说明文件，可上传也可不上传。
+5. Commit changes 后等待部署。
+6. 由于当前服务使用SQLite持久化数据库，部署平台需挂载持久化磁盘。若平台不支持磁盘，数据库可能在重启/重新部署后丢失。
+7. 首次扫描会对当前快照预筛后的股票逐只获取历史数据，可能耗时；不要连续重复点击。
